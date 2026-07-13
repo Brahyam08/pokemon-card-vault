@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    container_name: pokemon-card-vault-db
+    environment:
+      POSTGRES_DB: pokemon_card_vault
+      POSTGRES_USER: brahyam
+      POSTGRES_PASSWORD: brahyam123
+    ports:
+      - "5433:5432"
+    volumes:
+      - pokemon-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: pokemon-card-vault-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/pokemon_card_vault
+      SPRING_DATASOURCE_USERNAME: brahyam
+      SPRING_DATASOURCE_PASSWORD: brahyam123
+    depends_on:
+      - db
+
+volumes:
+  pokemon-data:
