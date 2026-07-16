@@ -1,11 +1,15 @@
 package com.brahyam.pokemoncardvault.service;
 
+import com.brahyam.pokemoncardvault.dto.PokemonCardResult;
 import com.brahyam.pokemoncardvault.entity.Card;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +44,38 @@ public class PokemonTcgService {
         }
 
         return card;
+    }
+
+    public List<PokemonCardResult> searchCards(String name) {
+        List<PokemonCardResult> results = new ArrayList<>();
+
+        try {
+            String url = API_URL + "?q=name:" + name + "&pageSize=20";
+            String response = restTemplate.getForObject(url, String.class);
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode dataArray = root.get("data");
+
+            for (JsonNode card : dataArray) {
+                PokemonCardResult result = new PokemonCardResult();
+                result.setApiCardId(card.get("id").asText());
+                result.setName(card.get("name").asText());
+                result.setSet(card.get("set").get("name").asText());
+                result.setRarity(card.has("rarity") ? card.get("rarity").asText() : null);
+                result.setImages(card.get("images").get("small").asText());
+
+                if (card.has("cardmarket")) {
+                    JsonNode prices = card.get("cardmarket").get("prices");
+                    result.setMarketPrice(prices.has("averageSellPrice") ? prices.get("averageSellPrice").asDouble() : null);
+                }
+
+                results.add(result);
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException("Error al buscar cartas: " + e.getMessage());
+        }
+
+        return results;
     }
 
 }
